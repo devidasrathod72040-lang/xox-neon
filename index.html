@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#05031b">
+<title>XOX — Neon Tic Tac Toe</title>
+<style>
+:root{
+  --bg:#05031b;--panel:rgba(13,8,48,.88);--pink:#ff4bd8;--violet:#a34dff;
+  --cyan:#48f4ff;--blue:#398cff;--red:#ff555f;--gold:#ffe84a;
+  --text:#fff8ff;--muted:#aaa0d1;--line:rgba(179,105,255,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100svh;overflow-x:hidden;background:
+ radial-gradient(ellipse at 50% 72%,rgba(135,0,255,.34),transparent 44%),
+ radial-gradient(ellipse at 8% 42%,rgba(0,75,255,.13),transparent 30%),
+ linear-gradient(180deg,#030315 0%,#08042d 54%,#210047 100%);}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(2px 2px at 13% 16%,#a8a0ff 60%,transparent),radial-gradient(2px 2px at 86% 9%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 25% 38%,#9d83ff 60%,transparent),radial-gradient(2px 2px at 72% 30%,#ff9ef5 60%,transparent),radial-gradient(1px 1px at 91% 56%,#fff 60%,transparent),radial-gradient(2px 2px at 8% 70%,#bd7bff 60%,transparent);background-size:100% 100%}
+.floor{position:fixed;z-index:0;left:-35%;right:-35%;bottom:-20%;height:48%;pointer-events:none;opacity:.38;transform:perspective(230px) rotateX(55deg);transform-origin:bottom;background-image:linear-gradient(rgba(222,71,255,.34) 1px,transparent 1px),linear-gradient(90deg,rgba(222,71,255,.34) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(to top,black,transparent)}
+.app{position:relative;z-index:1;width:min(100%,520px);min-height:100svh;margin:auto;padding:18px 18px 28px;display:flex;flex-direction:column}
+.topbar{height:58px;display:flex;align-items:center;justify-content:space-between}
+.icon-btn{width:52px;height:52px;border:2px solid var(--cyan);border-radius:14px;background:rgba(0,210,255,.08);color:#eaffff;display:grid;place-items:center;box-shadow:0 0 9px var(--cyan),inset 0 0 12px rgba(72,244,255,.14);cursor:pointer}
+.icon-btn.pink{border-color:var(--pink);box-shadow:0 0 10px var(--pink),inset 0 0 12px rgba(255,75,216,.13)}
+.icon-btn.gold{border-color:var(--gold);color:#fff8b0;box-shadow:0 0 10px var(--gold),inset 0 0 12px rgba(255,232,74,.12)}
+.icon-btn svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.screen{display:none;flex:1;flex-direction:column;animation:fade .28s ease}
+.screen.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.menu-content{justify-content:flex-start;align-items:center;padding-top:clamp(42px,9vh,100px)}
+.logo-title{font-size:clamp(42px,13vw,64px);font-weight:1000;letter-spacing:8px;margin:0;color:white;text-shadow:0 0 8px #fff,0 0 18px var(--pink),0 0 38px var(--pink)}
+.tagline{margin:5px 0 28px;color:#e3baff;font-size:11px;letter-spacing:5px;font-weight:800}
+.preview-title{font-size:25px;font-weight:950;letter-spacing:2px;color:#ffb6f1;text-shadow:0 0 8px var(--pink),0 0 18px var(--pink);margin:4px 0 22px}
+.preview-board{width:min(74vw,310px);aspect-ratio:1;border:3px solid #fff;border-radius:29px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;box-shadow:0 0 8px white,0 0 20px var(--pink),inset 0 0 18px rgba(255,75,216,.18);background:rgba(9,5,42,.7)}
+.preview-cell{display:grid;place-items:center;border-right:2px solid rgba(255,255,255,.8);border-bottom:2px solid rgba(255,255,255,.8);font-size:clamp(39px,12vw,62px);font-weight:900;text-shadow:0 0 8px currentColor,0 0 18px currentColor}
+.preview-cell:nth-child(3n){border-right:0}.preview-cell:nth-child(n+7){border-bottom:0}
+.mark-x{color:#72baff}.mark-o{color:#ff777d}
+.preview-cell.winline{position:relative}
+.preview-cell.winline:after{content:"";position:absolute;width:140%;height:4px;background:var(--gold);box-shadow:0 0 7px var(--gold),0 0 15px var(--gold);transform:rotate(45deg)}
+.menu-actions{width:min(100%,350px);display:grid;gap:17px;margin-top:42px}
+.neon-button{min-height:72px;border:2px solid #f3a5ff;border-radius:15px;background:rgba(38,9,76,.55);color:#fff;font-size:18px;font-weight:900;letter-spacing:1.5px;display:flex;align-items:center;justify-content:center;gap:22px;box-shadow:0 0 8px var(--pink),inset 0 0 14px rgba(255,75,216,.12);cursor:pointer}
+.neon-button svg{width:35px;height:35px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.neon-button:active,.play-button:active{transform:scale(.98)}
+.subnote{color:#bba5df;font-size:10px;letter-spacing:2px;margin-top:25px;text-align:center}
+.game-screen{padding-top:8px}
+.game-header{display:flex;justify-content:space-between;align-items:center;margin:12px 0 28px}
+.game-header .icon-btn{width:48px;height:48px}
+.turnbar{border:2px solid rgba(210,116,255,.8);border-radius:50px;min-height:76px;padding:8px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 12px rgba(195,79,255,.65),inset 0 0 14px rgba(195,79,255,.12);background:rgba(25,7,64,.58);margin-bottom:28px}
+.player{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:1px;font-weight:850;color:#b9b0d9}
+.player .token{font-size:40px;line-height:1;text-shadow:0 0 8px currentColor,0 0 18px currentColor}
+.player.active{color:white}
+.player.active .token{transform:scale(1.08)}
+.turn-center{font-size:10px;color:#eabaff;letter-spacing:2px;text-align:center;font-weight:900}
+.board{width:100%;max-width:430px;aspect-ratio:1;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:3px solid #f5caff;border-radius:27px;overflow:hidden;box-shadow:0 0 8px white,0 0 17px var(--pink),0 0 34px rgba(160,48,255,.65),inset 0 0 20px rgba(163,77,255,.22);background:rgba(7,4,42,.8)}
+.cell{border:0;border-right:1px solid rgba(155,94,255,.65);border-bottom:1px solid rgba(155,94,255,.65);background:rgba(12,8,55,.6);color:white;font-size:clamp(62px,19vw,100px);font-weight:500;display:grid;place-items:center;cursor:pointer;text-shadow:0 0 9px currentColor,0 0 20px currentColor;transition:background .18s}
+.cell:nth-child(3n){border-right:0}.cell:nth-child(n+7){border-bottom:0}
+.cell:disabled{cursor:default}
+.cell.xmark{color:#83c8ff;background:rgba(0,80,255,.08)}
+.cell.omark{color:#ff777f;background:rgba(255,40,70,.06)}
+.cell.win{background:rgba(255,232,74,.16);box-shadow:inset 0 0 20px rgba(255,232,74,.25)}
+.game-bottom{display:flex;justify-content:center;gap:36px;margin:28px auto 0}
+.tool-btn{border:0;background:transparent;color:#ffd8ff;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:9px;font-weight:850;letter-spacing:1px;text-shadow:0 0 8px var(--pink);cursor:pointer}
+.tool-btn svg{width:46px;height:46px;stroke:currentColor;fill:none;stroke-width:2.5;filter:drop-shadow(0 0 6px var(--pink))}
+.tool-btn:disabled{opacity:.35;cursor:default}
+.overlay{position:fixed;z-index:5;inset:0;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(1,1,18,.72);backdrop-filter:blur(5px)}
+.overlay.show{display:flex}
+.modal{width:min(100%,420px);border:2px solid #e7a0ff;border-radius:24px;padding:27px 22px 24px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px),rgba(19,7,54,.96);box-shadow:0 0 10px var(--pink),0 0 30px rgba(180,66,255,.45);text-align:center;position:relative}
+.modal h2{display:inline-block;margin:-48px auto 23px;padding:9px 23px;border:2px solid #e8a0ff;border-radius:12px;background:#21094d;color:white;font-size:23px;letter-spacing:2px;text-shadow:0 0 9px var(--pink);box-shadow:0 0 10px var(--pink)}
+.close{position:absolute;right:-12px;top:-17px;width:43px;height:43px;border:2px solid #ff6b9f;border-radius:50%;background:#280b43;color:#ff9dc3;font-size:26px;box-shadow:0 0 12px #ff4b9c;cursor:pointer}
+.difficulty-face{font-size:65px;margin:2px 0 5px;filter:drop-shadow(0 0 12px #ffdf43)}
+.difficulty-label{font-size:22px;font-weight:900;color:#fff1b0;margin:0 0 18px}
+.difficulty-options{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
+.diff{border:1px solid rgba(255,232,74,.65);border-radius:20px;background:rgba(255,232,74,.08);color:#e7d9ff;padding:8px 13px;font-weight:800;font-size:11px;cursor:pointer}
+.diff.selected{background:#ffe84a;color:#251044;box-shadow:0 0 12px #ffe84a}
+.play-button{width:min(100%,210px);height:64px;border:2px solid #9aff9c;border-radius:13px;background:rgba(0,210,87,.25);color:#baffc1;font-size:23px;font-weight:1000;letter-spacing:4px;text-shadow:0 0 9px #7bff9a;box-shadow:0 0 10px #4dff83,inset 0 0 14px rgba(77,255,131,.16);cursor:pointer}
+.result-symbol{font-size:56px;font-weight:900;text-shadow:0 0 12px currentColor;margin-bottom:4px}
+.result-title{font-size:24px;font-weight:950;margin:0 0 8px}
+.result-copy{font-size:13px;color:#c7b6df;margin:0 0 20px}
+.modal-actions{display:grid;gap:10px}
+.modal-actions .neon-button{min-height:54px;font-size:14px}
+@media(min-height:800px){.menu-content{padding-top:clamp(60px,10vh,130px)}}
+@media(max-height:700px){.menu-content{padding-top:18px}.preview-board{width:min(55vw,245px)}.menu-actions{margin-top:22px}.neon-button{min-height:60px}.game-header{margin:5px 0 14px}.turnbar{min-height:62px;margin-bottom:16px}.game-bottom{margin-top:15px}}
+
+/* XOX MOBILE LAYOUT FIX */
+
+.app {
+  width: 100%;
+  min-height: 100svh;
+  padding: 10px 14px 16px;
+  overflow-x: hidden;
+}
+
+/* HOME SCREEN */
+.menu-content {
+  padding-top: 12px;
+  padding-bottom: 16px;
+  justify-content: flex-start;
+}
+
+.logo-title {
+  font-size: 46px;
+  margin-top: 4px;
+}
+
+.tagline {
+  margin: 2px 0 14px;
+}
+
+.preview-title {
+  margin: 0 0 12px;
+  font-size: 21px;
+}
+
+.preview-board {
+  width: min(56vw, 215px);
+  flex-shrink: 0;
+}
+
+.menu-actions {
+  width: min(100%, 320px);
+  margin-top: 22px;
+  gap: 12px;
+}
+
+/* BOTH MODE BUTTONS SAME SIZE */
+.menu-actions .neon-button {
+  width: 100%;
+  height: 60px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  font-size: 14px;
+  justify-content: center;
+}
+
+/* GAME SCREEN */
+.game-screen {
+  padding-top: 0;
+}
+
+.game-header {
+  margin: 5px 0 14px;
+}
+
+.turnbar {
+  min-height: 58px;
+  margin-bottom: 18px;
+  padding: 5px 12px;
+  border-radius: 16px;
+}
+
+.player {
+  gap: 6px;
+  font-size: 10px;
+}
+
+.player .token {
+  font-size: 32px;
+}
+
+.turn-center {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+/* GAME BOARD */
+.board {
+  width: min(100%, 330px);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.cell {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  font-size: clamp(48px, 15vw, 76px);
+  border-radius: 0;
+}
+
+/* BOTTOM CONTROLS */
+.game-bottom {
+  margin-top: 18px;
+  gap: 45px;
+  padding-bottom: 10px;
+}
+
+.tool-btn svg {
+  width: 38px;
+  height: 38px;
+}
+
+/* SMALL MOBILE SCREENS */
+@media (max-height: 750px) {
+  .menu-content {
+    padding-top: 5px;
+  }
+
+  .logo-title {
+    font-size: 38px;
+  }
+
+  .preview-board {
+    width: min(48vw, 175px);
+  }
+
+  .menu-actions {
+    margin-top: 14px;
+    gap: 9px;
+  }
+
+  .menu-actions .neon-button {
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .turnbar {
+    margin-bottom: 12px;
+  }
+
+  .board {
+    width: min(100%, 290px);
+  }
+
+  .game-bottom {
+    margin-top: 12px;
+  }
+}
+
+
+/* FINAL XOX MOBILE RESPONSIVE FIX */
+
+.app {
+  width: 100%;
+  max-width: 520px;
+  min-height: 100svh;
+  padding: 8px 14px 12px;
+  margin: 0 auto;
+}
+
+/* HOME SCREEN */
+.menu-content {
+  align-items: center;
+  justify-content: flex-start;
+  padding: clamp(5px, 2vh, 18px) 0 14px;
+}
+
+.logo-title {
+  font-size: clamp(36px, 11vw, 48px);
+  margin: 0;
+}
+
+.tagline {
+  margin: 2px 0 10px;
+  font-size: 10px;
+}
+
+.preview-title {
+  font-size: 19px;
+  margin: 0 0 9px;
+}
+
+.preview-board {
+  width: min(49vw, 190px);
+  flex-shrink: 0;
+  border-radius: 20px;
+}
+
+/* BOTH HOME BUTTONS */
+.menu-actions {
+  width: min(100%, 320px);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.menu-actions .neon-button {
+  width: 100%;
+  height: 55px;
+  min-height: 55px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  font-size: 14px;
+  gap: 12px;
+}
+
+.menu-actions .neon-button svg {
+  width: 27px;
+  height: 27px;
+}
+
+.subnote {
+  margin-top: 12px;
+}
+
+/* GAME HEADER */
+.game-screen {
+  padding-top: 0;
+}
+
+.game-header {
+  margin: 4px 0 12px;
+}
+
+/* PLAYER STATUS */
+.turnbar {
+  width: 100%;
+  min-height: 56px;
+  padding: 5px 10px;
+  margin-bottom: 15px;
+  border-radius: 15px;
+}
+
+.player {
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: .5px;
+}
+
+.player .token {
+  font-size: 30px;
+}
+
+.turn-center {
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+/* PERFECT 3 X 3 BOARD */
+.board {
+  width: min(100%, 330px);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  border-radius: 20px;
+}
+
+.cell {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  font-size: clamp(45px, 14vw, 72px);
+}
+
+/* BOTTOM CONTROLS */
+.game-bottom {
+  width: 100%;
+  justify-content: center;
+  gap: 55px;
+  margin: 14px auto 0;
+  padding-bottom: 8px;
+}
+
+.tool-btn svg {
+  width: 38px;
+  height: 38px;
+}
+
+/* SHORT MOBILE SCREENS */
+@media (max-height: 750px) {
+  .menu-content {
+    padding-top: 4px;
+  }
+
+  .preview-board {
+    width: min(43vw, 165px);
+  }
+
+  .menu-actions {
+    margin-top: 12px;
+    gap: 8px;
+  }
+
+  .menu-actions .neon-button {
+    height: 49px;
+    min-height: 49px;
+  }
+
+  .game-header {
+    margin: 2px 0 9px;
+  }
+
+  .turnbar {
+    min-height: 49px;
+    margin-bottom: 10px;
+  }
+
+  .board {
+    width: min(100%, 280px);
+  }
+
+  .game-bottom {
+    margin-top: 9px;
+  }
+}
+
+/* VERY NARROW SCREENS */
+@media (max-width: 350px) {
+  .app {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .menu-actions .neon-button {
+    font-size: 12px;
+  }
+
+  .turnbar {
+    padding: 5px 7px;
+  }
+
+  .player .token {
+    font-size: 25px;
+  }
+
+  .game-bottom {
+    gap: 38px;
+  }
+}
+
+
+</style>
+</head>
+<body>
+<div class="floor"></div>
+<main class="app">
+  <section class="topbar">
+    <button class="icon-btn" id="homeBtn" aria-label="Home" style="visibility:hidden">
+      <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5.5 9v11h13V9M9 20v-7h6v7"/></svg>
+    </button>
+    <div style="color:#b99bdc;font-size:10px;letter-spacing:3px;font-weight:900">NEON ARCADE</div>
+    <button class="icon-btn pink" id="settingsBtn" aria-label="Settings" style="visibility:hidden">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.6v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.3v-2.6h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2H15v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </section>
+
+  <section class="screen menu-content active" id="menuScreen">
+    <h1 class="logo-title">XOX</h1>
+    <p class="tagline">NEON TIC TAC TOE</p>
+    <div class="preview-title">3 × 3</div>
+    <div class="preview-board" aria-hidden="true">
+      <div class="preview-cell mark-o winline">O</div><div class="preview-cell mark-x">X</div><div class="preview-cell mark-x">X</div>
+      <div class="preview-cell mark-o">O</div><div class="preview-cell mark-o">O</div><div class="preview-cell"></div>
+      <div class="preview-cell mark-x">X</div><div class="preview-cell mark-x">X</div><div class="preview-cell mark-o">O</div>
+    </div>
+    <div class="menu-actions">
+      <button class="neon-button" id="computerBtn">
+        <svg viewBox="0 0 24 24"><path d="M4 18v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><circle cx="10" cy="6" r="4"/><rect x="16" y="8" width="7" height="7" rx="2"/><path d="M18 11h.1M21 11h.1M18 15v2m3-2v2"/></svg>
+        <span>VS COMPUTER</span>
+      </button>
+      <button class="neon-button" id="twoPlayerBtn">
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="6" r="3.5"/><path d="M1.5 20v-2a6.5 6.5 0 0 1 13 0v2"/><circle cx="18" cy="7" r="3"/><path d="M16 13a5.5 5.5 0 0 1 6.5 5.4V20"/></svg>
+        <span>2 PLAYERS</span>
+      </button>
+    </div>
+    <div class="subnote">THINK • PLAY • WIN</div>
+  </section>
+
+  <section class="screen game-screen" id="gameScreen">
+    <div class="game-header">
+      <button class="icon-btn gold" id="backBtn" aria-label="Back to menu"><svg viewBox="0 0 24 24"><path d="m14.5 4-8 8 8 8M7 12h14"/></svg></button>
+      <div style="font-size:12px;letter-spacing:3px;font-weight:950;color:#e9c8ff;text-shadow:0 0 9px var(--pink)">XOX ARENA</div>
+      <button class="icon-btn pink" id="gameSettingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.6v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.3v-2.6h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2H15v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <div class="turnbar">
+      <div class="player active" id="playerX"><span class="token" style="color:#ff626d">O</span><span id="labelX">PLAYER 1</span></div>
+      <div class="turn-center" id="turnLabel">YOUR TURN</div>
+      <div class="player" id="playerO"><span id="labelO">PLAYER 2</span><span class="token" style="color:#75aaff">X</span></div>
+    </div>
+    <div class="board" id="board" role="grid" aria-label="Tic tac toe board">
+      <button class="cell" data-index="0" aria-label="Top left"></button><button class="cell" data-index="1" aria-label="Top middle"></button><button class="cell" data-index="2" aria-label="Top right"></button>
+      <button class="cell" data-index="3" aria-label="Middle left"></button><button class="cell" data-index="4" aria-label="Center"></button><button class="cell" data-index="5" aria-label="Middle right"></button>
+      <button class="cell" data-index="6" aria-label="Bottom left"></button><button class="cell" data-index="7" aria-label="Bottom middle"></button><button class="cell" data-index="8" aria-label="Bottom right"></button>
+    </div>
+    <div class="game-bottom">
+      <button class="tool-btn" id="hintBtn" type="button"><svg viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m-2-20a7 7 0 0 0-4 12.7c.7.5 1 1.2 1 2.3h6c0-1.1.3-1.8 1-2.3A7 7 0 0 0 12 1z"/></svg><span>NEW ROUND</span></button>
+      <button class="tool-btn" id="undoBtn" type="button"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg><span>UNDO MOVE</span></button>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="difficultyOverlay">
+  <div class="modal">
+    <button class="close" id="closeDifficulty" aria-label="Close">×</button>
+    <h2>DIFFICULTY</h2>
+    <div class="difficulty-face">🤖</div>
+    <p class="difficulty-label" id="difficultyLabel">MEDIUM</p>
+    <div class="difficulty-options">
+      <button class="diff" data-level="easy">EASY</button>
+      <button class="diff selected" data-level="medium">MEDIUM</button>
+      <button class="diff" data-level="hard">HARD</button>
+    </div>
+    <button class="play-button" id="startComputer">PLAY</button>
+  </div>
+</div>
+<div class="overlay" id="resultOverlay">
+  <div class="modal">
+    <h2 id="resultHeading">ROUND OVER</h2>
+    <div class="result-symbol" id="resultSymbol">X</div>
+    <p class="result-title" id="resultTitle">Player 1 wins!</p>
+    <p class="result-copy" id="resultCopy">Nice move. Play another round?</p>
+    <div class="modal-actions">
+      <button class="neon-button" id="againBtn">PLAY AGAIN</button>
+      <button class="neon-button" id="menuAgainBtn">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <button class="close" id="closeSettings" aria-label="Close">×</button>
+    <h2>SETTINGS</h2>
+    <p class="result-copy">Neon sound effects are currently off.</p>
+    <button class="play-button" id="settingsDone">DONE</button>
+  </div>
+</div>
+
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ const cells=[...document.querySelectorAll('.cell')];
+ const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ let board=Array(9).fill(''),turn='X',active=false,vsComputer=false,difficulty='medium',history=[],computerTimer=null;
+ let scores={X:0,O:0,draw:0};
+ const show=(id)=>$(id).classList.add('show');
+ const hide=(id)=>$(id).classList.remove('show');
+ function screen(name){$('menuScreen').classList.toggle('active',name==='menu');$('gameScreen').classList.toggle('active',name==='game')}
+ function winningLine(){for(const line of wins){const[a,b,c]=line;if(board[a]&&board[a]===board[b]&&board[a]===board[c])return line}return null}
+ function updateTurn(){
+   $('playerX').classList.toggle('active',turn==='X');$('playerO').classList.toggle('active',turn==='O');
+   $('turnLabel').textContent=vsComputer&&turn==='O'?'COMPUTER THINKING':(turn==='X'?'YOUR TURN':'O TURN');
+ }
+ function render(){
+   cells.forEach((cell,i)=>{cell.textContent=board[i];cell.className='cell'+(board[i]==='X'?' xmark':board[i]==='O'?' omark':'');cell.disabled=!active||!!board[i]||(vsComputer&&turn==='O')});
+   updateTurn();
+ }
+ function startGame(computer){
+   clearTimeout(computerTimer);vsComputer=computer;board=Array(9).fill('');history=[];turn='X';active=true;
+   $('labelX').textContent=computer?'YOU':'PLAYER 1';$('labelO').textContent=computer?'CPU':'PLAYER 2';
+   screen('game');hide('difficultyOverlay');hide('resultOverlay');render();
+ }
+ function result(mark,line){
+   active=false;cells.forEach(c=>c.disabled=true);
+   if(mark==='draw'){scores.draw++;$('resultSymbol').textContent='＝';$('resultSymbol').style.color='#ffe84a';$('resultTitle').textContent="IT'S A DRAW";$('resultCopy').textContent='A close match. Try again!'}
+   else{
+     scores[mark]++;$('resultSymbol').textContent=mark;$('resultSymbol').style.color=mark==='X'?'#75baff':'#ff777f';
+     $('resultTitle').textContent=vsComputer?(mark==='X'?'YOU WIN!':'COMPUTER WINS!'):(mark==='X'?'PLAYER 1 WINS!':'PLAYER 2 WINS!');
+     $('resultCopy').textContent='Great game. Ready for another round?';
+     line.forEach(i=>cells[i].classList.add('win'));
+   }
+   $('resultHeading').textContent=mark==='draw'?'DRAW':'GAME OVER';
+   setTimeout(()=>show('resultOverlay'),260);
+ }
+ function move(i){
+   if(!active||board[i]||(vsComputer&&turn==='O'))return;
+   history.push({board:board.slice(),turn});
+   board[i]=turn;render();
+   const line=winningLine();if(line){result(turn,line);return}
+   if(board.every(Boolean)){result('draw');return}
+   turn=turn==='X'?'O':'X';render();
+   if(vsComputer&&turn==='O')computerTimer=setTimeout(computerMove,450);
+ }
+ function chooseComputerMove(){
+   const empty=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+   const tactical=(mark)=>{for(const i of empty){board[i]=mark;const yes=!!winningLine();board[i]='';if(yes)return i}return null};
+   if(difficulty==='easy')return empty[Math.floor(Math.random()*empty.length)];
+   let choice=tactical('O');if(choice===null)choice=tactical('X');
+   if(choice===null&&difficulty==='hard'){
+     if(empty.includes(4))choice=4;
+     if(choice===null){const corners=[0,2,6,8].filter(i=>empty.includes(i));if(corners.length)choice=corners[Math.floor(Math.random()*corners.length)]}
+   }
+   if(choice===null)choice=empty[Math.floor(Math.random()*empty.length)];
+   return choice;
+ }
+ function computerMove(){if(!active)return;const i=chooseComputerMove();if(i!==undefined)moveComputer(i)}
+ function moveComputer(i){
+   if(!active||board[i])return;
+   history.push({board:board.slice(),turn});board[i]='O';render();
+   const line=winningLine();if(line){result('O',line);return}
+   if(board.every(Boolean)){result('draw');return}
+   turn='X';render();
+ }
+ function newRound(){startGame(vsComputer)}
+ $('computerBtn').addEventListener('click',()=>show('difficultyOverlay'));
+ $('twoPlayerBtn').addEventListener('click',()=>startGame(false));
+ $('startComputer').addEventListener('click',()=>startGame(true));
+ $('closeDifficulty').addEventListener('click',()=>hide('difficultyOverlay'));
+ document.querySelectorAll('.diff').forEach(btn=>btn.addEventListener('click',()=>{
+   difficulty=btn.dataset.level;document.querySelectorAll('.diff').forEach(b=>b.classList.toggle('selected',b===btn));$('difficultyLabel').textContent=difficulty.toUpperCase();
+ }));
+ cells.forEach(c=>c.addEventListener('click',()=>move(Number(c.dataset.index))));
+ $('backBtn').addEventListener('click',()=>{clearTimeout(computerTimer);active=false;screen('menu')});
+ $('homeBtn').addEventListener('click',()=>{screen('menu');hide('settingsOverlay')});
+ $('settingsBtn').addEventListener('click',()=>show('settingsOverlay'));
+ $('gameSettingsBtn').addEventListener('click',()=>show('settingsOverlay'));
+ $('closeSettings').addEventListener('click',()=>hide('settingsOverlay'));
+ $('settingsDone').addEventListener('click',()=>hide('settingsOverlay'));
+ $('hintBtn').addEventListener('click',newRound);
+ $('undoBtn').addEventListener('click',()=>{
+   if(!active||!history.length)return;
+   clearTimeout(computerTimer);
+   let previous=history.pop();
+   if(vsComputer&&previous.turn==='O'&&history.length)previous=history.pop();
+   board=previous.board;turn=previous.turn;active=true;render();
+ });
+ $('againBtn').addEventListener('click',newRound);
+ $('menuAgainBtn').addEventListener('click',()=>{hide('resultOverlay');screen('menu');active=false});
+ $('resultOverlay').addEventListener('click',e=>{if(e.target===$('resultOverlay'))hide('resultOverlay')});
+ $('settingsOverlay').addEventListener('click',e=>{if(e.target===$('settingsOverlay'))hide('settingsOverlay')});
+})();
+</script>
+</body>
+</html>
